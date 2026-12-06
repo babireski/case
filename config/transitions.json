@@ -1,0 +1,19 @@
+{
+  "RUNNING": {
+    "RUNNING": 0.98,
+    "IDLE": 0.018,
+    "FAILURE": 0.002
+  },
+  "IDLE": {
+    "IDLE": 0.80,
+    "RUNNING": 0.20
+  },
+  "FAILURE": {
+    "FAILURE": 0.85,
+    "MAINTENANCE": 0.15
+  },
+  "MAINTENANCE": {
+    "MAINTENANCE": 0.90,
+    "IDLE": 0.10
+  }
+}
