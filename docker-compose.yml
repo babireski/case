@@ -14,5 +14,25 @@ services:
       retries: 10
       start_period: 15s
 
+  simulator:
+    build:
+      context: .
+      dockerfile: simulator/Dockerfile
+    # Starts only after MongoDB answers its healthcheck.
+    depends_on:
+      mongo:
+        condition: service_healthy
+    # No restart policy, like mongo: `make down` and manual stops must stay stopped.
+    # The simulator keeps running when the database is down, so it needs none.
+    environment:
+      MONGO_URI: mongodb://mongo:27017/telemetry
+      # Comma separated scenarios, empty for normal mode (e.g. SCENARIO=overheat,unsafe).
+      SCENARIO: ${SCENARIO:-}
+      INTERVAL: ${INTERVAL:-1.5}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      PARAMETERS_FILE: /config/parameters.json
+    volumes:
+      - ./config:/config:ro
+
 volumes:
   data:

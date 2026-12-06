@@ -3,7 +3,7 @@
 # Commands are hidden by default; add VERBOSE=1 to show them (e.g. `make test VERBOSE=1`).
 
 .DEFAULT_GOAL := help
-.PHONY: help up down restart logs status test coverage clean reset
+.PHONY: help up down restart logs status simulate test coverage clean reset
 
 # Hide the commands Make would echo, unless VERBOSE=1 is given.
 VERBOSE ?=
@@ -68,6 +68,9 @@ logs: ## Follow the service logs (optional: SERVICE=mongo)
 
 status: ## Show the state of the services
 	docker compose ps
+
+simulate: ## Start the Simulator with a scenario (e.g. SCENARIO=overheat)
+	SCENARIO="$(SCENARIO)" docker compose up -d --build --force-recreate simulator
 
 test: ## Run the test suite
 	$(prepare_runner)
