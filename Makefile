@@ -3,7 +3,7 @@
 # Commands are hidden by default; add VERBOSE=1 to show them (e.g. `make test VERBOSE=1`).
 
 .DEFAULT_GOAL := help
-.PHONY: help up down restart logs status test coverage clean reset
+.PHONY: help up down restart logs status simulate test coverage clean reset
 
 # Hide the commands Make would echo, unless VERBOSE=1 is given.
 VERBOSE ?=
@@ -13,6 +13,10 @@ endif
 
 # Optional: limit `make logs` to one compose service, e.g. `make logs SERVICE=mongo`.
 SERVICE ?=
+
+# Optional: limit `make test` and `make coverage` to some paths, e.g. `make test TESTS=shared`.
+# Empty runs everything in testpaths (see pyproject.toml).
+TESTS ?=
 
 # Set FORCE=1 to skip the confirmation question in `make reset`.
 FORCE ?=
@@ -69,13 +73,16 @@ logs: ## Follow the service logs (optional: SERVICE=mongo)
 status: ## Show the state of the services
 	docker compose ps
 
-test: ## Run the test suite
+simulate: ## Start the Simulator with a scenario (e.g. SCENARIO=overheat)
+	SCENARIO="$(SCENARIO)" docker compose up -d --build --force-recreate simulator
+
+test: ## Run the test suite (optional: TESTS=shared)
 	$(prepare_runner)
-	$(call run_pytest,-q -p no:cacheprovider)
+	$(call run_pytest,-q -p no:cacheprovider $(TESTS))
 
 coverage: ## Run the tests with a coverage report (HTML in htmlcov/)
 	$(prepare_runner)
-	$(call run_pytest,-q -p no:cacheprovider --cov --cov-report=term-missing --cov-report=html)
+	$(call run_pytest,-q -p no:cacheprovider --cov --cov-report=term-missing --cov-report=html $(TESTS))
 
 clean: ## Remove caches and coverage output (keeps Docker volumes)
 	rm -rf .pytest_cache .hypothesis .coverage htmlcov
