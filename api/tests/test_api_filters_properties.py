@@ -11,6 +11,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from api.db import READINGS_COLLECTION, ReadingsRepository, get_readings_repository
+from api.authentication import get_current_user
 from api.main import create_app
 from shared.sensors import SENSORS
 
@@ -97,6 +98,7 @@ def test_filters_return_exactly_the_matching_readings(scenario: dict[str, Any]) 
 
     app = create_app()
     app.dependency_overrides[get_readings_repository] = lambda: repository
+    app.dependency_overrides[get_current_user] = lambda: "test"
     client = TestClient(app)
 
     common: dict[str, str | int] = {}

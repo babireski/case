@@ -13,6 +13,7 @@ from hypothesis import strategies as st
 from pymongo.database import Database
 
 from api.db import ReadingsRepository, get_readings_repository
+from api.authentication import get_current_user
 from api.main import create_app
 from shared.sensors import NUMERIC
 
@@ -78,6 +79,7 @@ def _query(repository: ReadingsRepository, scenario: dict[str, Any], limit: int)
         )
     app = create_app()
     app.dependency_overrides[get_readings_repository] = lambda: repository
+    app.dependency_overrides[get_current_user] = lambda: "test"
     response = TestClient(app).get(
         "/api/readings/aggregate",
         params={

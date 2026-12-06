@@ -11,6 +11,8 @@ from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 
 from api.alerts import router as alerts_router
+from api.authentication import router as authentication_router
+from api.config import get_settings
 from api.db import close_client
 from api.health import router as health_router
 from api.readings import router as readings_router
@@ -24,6 +26,10 @@ INTERNAL_ERROR = "Erro interno"
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Start without touching MongoDB and close the client on shutdown."""
+    if get_settings().has_weak_secret():
+        logger.warning(
+            "JWT_SECRET is the development default or shorter than 32 bytes: set a long random value"
+        )
     yield
     close_client()
 
@@ -49,6 +55,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.include_router(health_router)
+    app.include_router(authentication_router)
     app.include_router(readings_router)
     app.include_router(alerts_router)
     app.add_exception_handler(PyMongoError, database_error_handler)

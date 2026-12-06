@@ -7,13 +7,18 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
+from api.authentication import get_current_user
 from api.db import ReadingsRepository, get_readings_repository
 from api.schemas import AggregatePoint, AggregateQuery, ErrorOut, ReadingOut, ReadingsQuery
 
 router = APIRouter(
     prefix="/api",
     tags=["readings"],
-    responses={503: {"model": ErrorOut, "description": "Banco de dados indisponível"}},
+    dependencies=[Depends(get_current_user)],
+    responses={
+        401: {"model": ErrorOut, "description": "Token ausente ou inválido"},
+        503: {"model": ErrorOut, "description": "Banco de dados indisponível"},
+    },
 )
 
 Repository = Annotated[ReadingsRepository, Depends(get_readings_repository)]

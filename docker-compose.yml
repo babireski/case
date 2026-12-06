@@ -47,7 +47,7 @@ services:
     environment:
       MONGO_URI: mongodb://mongo:27017/telemetry
       # Development defaults: set real values in .env before any shared use.
-      JWT_SECRET: ${JWT_SECRET:-change-me}
+      JWT_SECRET: ${JWT_SECRET:-development-only-signing-key-change-me}
       ADMIN_USER: ${ADMIN_USER:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
       PARAMETERS_FILE: /config/parameters.json
