@@ -67,15 +67,15 @@ endif
 help: ## Show this help
 	awk 'BEGIN {FS = ":.*## "} /^[a-z]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-up: ## Start the services in the background
-	docker compose up -d
+up: ## Rebuild the images and start the services in the background
+	docker compose up -d --build
 
 down: ## Stop the services (keeps the database data)
 	docker compose down
 
-restart: ## Stop and start the services again (keeps the database data)
+restart: ## Stop, rebuild and start the services again (keeps the database data)
 	docker compose down
-	docker compose up -d
+	docker compose up -d --build
 
 logs: ## Follow the service logs (optional: SERVICE=mongo)
 	docker compose logs -f $(SERVICE)
