@@ -15,14 +15,17 @@ from pydantic import (
 )
 
 from shared.alerts import Level
-from shared.sensors import SENSORS
+from shared.sensors import NUMERIC, SENSORS
 
 SensorIdentifier = Literal[tuple(SENSORS)]  # type: ignore[valid-type]
+NumericSensorIdentifier = Literal[NUMERIC]  # type: ignore[valid-type]
 AlertLevel = Literal["WARNING", "CRITICAL"]
 Value = float | int | bool | str | list[float]
 
 DEFAULT_LIMIT = 100
 MAXIMUM_LIMIT = 1000
+DEFAULT_AGGREGATE_LIMIT = 60  # Minutes.
+MAXIMUM_AGGREGATE_LIMIT = 1440  # One day of minutes.
 
 
 def _require_iso_format(value: Any) -> Any:
@@ -76,6 +79,17 @@ class AlertsQuery(PeriodQuery):
     level: AlertLevel | None = None
 
 
+class AggregateQuery(PeriodQuery):
+    """Query parameters of the aggregate endpoint.
+
+    `limit` is the maximum number of minutes returned. When neither `from` nor `to`
+    is given, the period is the last `limit` minutes ending now.
+    """
+
+    sensor: NumericSensorIdentifier
+    limit: int = Field(default=DEFAULT_AGGREGATE_LIMIT, ge=1, le=MAXIMUM_AGGREGATE_LIMIT)
+
+
 class ReadingOut(BaseModel):
     """A sensor reading as returned by the API."""
 
@@ -95,6 +109,23 @@ class ReadingOut(BaseModel):
             value=document["value"],
             timestamp=_as_utc(document["timestamp"]),
             level=document["level"],
+        )
+
+
+class AggregatePoint(BaseModel):
+    """Average of a numeric sensor over one minute."""
+
+    minute: datetime  # Start of the minute, in UTC.
+    average: float
+    count: int  # Number of readings in the minute.
+
+    @classmethod
+    def from_document(cls, document: dict[str, Any]) -> AggregatePoint:
+        """Build a point from an aggregation result. Naive minutes are read as UTC."""
+        return cls(
+            minute=_as_utc(document["minute"]),
+            average=document["average"],
+            count=document["count"],
         )
 
 

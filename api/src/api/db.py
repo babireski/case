@@ -123,6 +123,43 @@ class ReadingsRepository:
         cursor = self.collection.find(query, {"_id": 0}).sort("timestamp", -1).limit(limit)
         return list(cursor)
 
+    def aggregate(
+        self,
+        sensor: str,
+        start: datetime | None,
+        end: datetime | None,
+        limit: int,
+    ) -> list[dict[str, Any]]:
+        """Return the average of a numeric sensor per minute, oldest first.
+
+        The bounds of the period are inclusive. When more than `limit` minutes
+        match, the newest `limit` minutes are kept. Requires MongoDB 5.0 or later
+        (`$dateTrunc`).
+        """
+        match: dict[str, Any] = {"identifier": sensor}
+        period: dict[str, datetime] = {}
+        if start is not None:
+            period["$gte"] = start
+        if end is not None:
+            period["$lte"] = end
+        if period:
+            match["timestamp"] = period
+        pipeline = [
+            {"$match": match},
+            {
+                "$group": {
+                    "_id": {"$dateTrunc": {"date": "$timestamp", "unit": "minute"}},
+                    "average": {"$avg": "$value"},
+                    "count": {"$sum": 1},
+                }
+            },
+            {"$sort": {"_id": -1}},
+            {"$limit": limit},
+            {"$sort": {"_id": 1}},
+            {"$project": {"_id": 0, "minute": "$_id", "average": 1, "count": 1}},
+        ]
+        return list(self.collection.aggregate(pipeline))
+
     def latest(self) -> list[dict[str, Any]]:
         """Return the newest reading of each sensor, ordered by identifier."""
         pipeline = [

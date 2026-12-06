@@ -84,6 +84,18 @@ jobs:
   api:
     name: API tests
     runs-on: ubuntu-latest
+    # Real MongoDB for the tests marked `mongo` (mongomock lacks $dateTrunc).
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - "27017:27017"
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\")'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+          --health-start-period 15s
     steps:
       - uses: actions/checkout@v7
 
@@ -99,7 +111,11 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
+      # REQUIRE_MONGO makes the mongo tests fail instead of skip when MongoDB is down.
       - name: Run tests
+        env:
+          MONGO_TEST_URI: mongodb://localhost:27017
+          REQUIRE_MONGO: "1"
         run: make test TESTS=api/tests
 
   api-image:
