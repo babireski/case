@@ -317,11 +317,15 @@ def _correlation_schema() -> dict[str, Any]:
                 ),
             },
         )
-    return _section(
+    section = _section(
         "Correlação",
         "Temperatura, vibração e potência buscam um alvo que cresce linearmente com a rotação.",
         lines,
     )
+    section["constraints"] = [
+        "O alvo de cada correlação deve ficar dentro da faixa do sensor em toda a faixa de rotação."
+    ]
+    return section
 
 
 def _build_schema() -> dict[str, dict[str, Any]]:
@@ -662,12 +666,38 @@ def serialize_transitions(table: Table) -> dict[str, dict[str, float]]:
     }
 
 
+# Correlation line -> sensor whose range the target base + slope * rotation must respect.
+_CORRELATED = {"temperature": "S01", "vibration": "S03", "power": "S07"}
+
+
+def _check_correlation(lines: Mapping[str, Mapping[str, float]]) -> None:
+    """Reject a line whose target leaves the range of its sensor for some rotation.
+
+    The target is linear in the rotation and the slope is never negative, so the
+    target is lowest at the minimum rotation and highest at the maximum rotation.
+    Checking those two ends covers every rotation in between.
+    """
+    rotation = SENSORS["S09"]
+    for name, identifier in _CORRELATED.items():
+        specification = SENSORS[identifier]
+        line = lines[name]
+        low = line["base"] + line["slope"] * rotation.minimum
+        high = line["base"] + line["slope"] * rotation.maximum
+        if low < specification.minimum or high > specification.maximum:
+            raise ValueError(
+                f"correlation.{name}: target must stay between {float(specification.minimum)} "
+                f"and {float(specification.maximum)} for rotation {rotation.minimum} to "
+                f"{rotation.maximum}, got {low} to {high}"
+            )
+
+
 def validate(data: Mapping[str, Any]) -> Parameters:
     """Check all sections and return them as Parameters.
 
     Every section and field is required and unknown ones are rejected. Numbers
     must be finite reals (integers where the schema says so, never booleans) and
-    inside the bounds of SCHEMA. The input is not modified.
+    inside the bounds of SCHEMA. Each correlation target must also stay inside the
+    range of its sensor for every rotation. The input is not modified.
 
     Raises ValueError with a message that starts with the dotted field path.
     """
@@ -685,6 +715,7 @@ def validate(data: Mapping[str, Any]) -> Parameters:
         section: _walk(section, data[section], SCHEMA[section]["fields"])
         for section in SECTIONS[1:]
     }
+    _check_correlation(checked["correlation"])
     rotation = checked["rotation"]
     scenarios = checked["scenarios"]
     return Parameters(
