@@ -34,5 +34,27 @@ services:
     volumes:
       - ./config:/config:ro
 
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    # Starts only after MongoDB answers its healthcheck.
+    depends_on:
+      mongo:
+        condition: service_healthy
+    # No restart policy, like the other services. The API starts without touching
+    # MongoDB and recovers by itself when the database comes back.
+    environment:
+      MONGO_URI: mongodb://mongo:27017/telemetry
+      # Development defaults: set real values in .env before any shared use.
+      JWT_SECRET: ${JWT_SECRET:-change-me}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+      PARAMETERS_FILE: /config/parameters.json
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./config:/config:ro
+
 volumes:
   data:
