@@ -1,0 +1,99 @@
+"""Request and response schemas of the telemetry API."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Annotated, Any, Literal, Self
+
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    model_validator,
+)
+
+from shared.alerts import Level
+from shared.sensors import SENSORS
+
+SensorIdentifier = Literal[tuple(SENSORS)]  # type: ignore[valid-type]
+AlertLevel = Literal["WARNING", "CRITICAL"]
+Value = float | int | bool | str | list[float]
+
+DEFAULT_LIMIT = 100
+MAXIMUM_LIMIT = 1000
+
+
+def _require_iso_format(value: Any) -> Any:
+    """Reject numbers and numeric strings, which Pydantic would read as Unix timestamps."""
+    if not isinstance(value, str) or value.strip().lstrip("+-").replace(".", "", 1).isdigit():
+        raise ValueError("Input should be a valid ISO 8601 date or datetime string")
+    return value
+
+
+def _as_utc(value: datetime) -> datetime:
+    """Treat naive datetimes as UTC and convert aware ones to UTC."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+Timestamp = Annotated[datetime, BeforeValidator(_require_iso_format), AfterValidator(_as_utc)]
+
+
+class PeriodQuery(BaseModel):
+    """Query parameters that bound a period. Naive datetimes are read as UTC."""
+
+    # Unknown parameters are rejected so a typo such as `limt=5` fails instead of being ignored.
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    from_: Timestamp | None = Field(default=None, alias="from")
+    to: Timestamp | None = None
+    limit: int = Field(default=DEFAULT_LIMIT, ge=1, le=MAXIMUM_LIMIT)
+
+    @model_validator(mode="after")
+    def _check_period(self) -> Self:
+        if self.from_ is not None and self.to is not None and self.from_ > self.to:
+            raise ValueError("from must not be after to")
+        return self
+
+
+class ReadingsQuery(PeriodQuery):
+    """Query parameters of the readings endpoint."""
+
+    sensor: SensorIdentifier | None = None
+
+
+class AlertsQuery(PeriodQuery):
+    """Query parameters of the alerts endpoint."""
+
+    level: AlertLevel | None = None
+
+
+class ReadingOut(BaseModel):
+    """A sensor reading as returned by the API."""
+
+    identifier: str
+    value: Value
+    timestamp: datetime
+    level: Level
+
+    @classmethod
+    def from_document(cls, document: dict[str, Any]) -> ReadingOut:
+        """Build a reading from a MongoDB document, ignoring `_id`.
+
+        Naive timestamps (as MongoDB returns them) are read as UTC.
+        """
+        return cls(
+            identifier=document["identifier"],
+            value=document["value"],
+            timestamp=_as_utc(document["timestamp"]),
+            level=document["level"],
+        )
+
+
+class ErrorOut(BaseModel):
+    """Error body, used to document 5xx responses."""
+
+    detail: str
