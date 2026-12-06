@@ -14,6 +14,10 @@ endif
 # Optional: limit `make logs` to one compose service, e.g. `make logs SERVICE=mongo`.
 SERVICE ?=
 
+# Optional: limit `make test` and `make coverage` to some paths, e.g. `make test TESTS=shared`.
+# Empty runs everything in testpaths (see pyproject.toml).
+TESTS ?=
+
 # Set FORCE=1 to skip the confirmation question in `make reset`.
 FORCE ?=
 
@@ -72,13 +76,13 @@ status: ## Show the state of the services
 simulate: ## Start the Simulator with a scenario (e.g. SCENARIO=overheat)
 	SCENARIO="$(SCENARIO)" docker compose up -d --build --force-recreate simulator
 
-test: ## Run the test suite
+test: ## Run the test suite (optional: TESTS=shared)
 	$(prepare_runner)
-	$(call run_pytest,-q -p no:cacheprovider)
+	$(call run_pytest,-q -p no:cacheprovider $(TESTS))
 
 coverage: ## Run the tests with a coverage report (HTML in htmlcov/)
 	$(prepare_runner)
-	$(call run_pytest,-q -p no:cacheprovider --cov --cov-report=term-missing --cov-report=html)
+	$(call run_pytest,-q -p no:cacheprovider --cov --cov-report=term-missing --cov-report=html $(TESTS))
 
 clean: ## Remove caches and coverage output (keeps Docker volumes)
 	rm -rf .pytest_cache .hypothesis .coverage htmlcov
