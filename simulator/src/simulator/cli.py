@@ -35,8 +35,8 @@ from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timezone
 from urllib.parse import urlsplit, urlunsplit
 
-from shared import parameters as parameters_module
 from simulator.engine import Scenario, State, step
+from simulator.settings import Settings
 from simulator.writer import Writer
 
 logger = logging.getLogger(__name__)
@@ -164,19 +164,22 @@ def run(
     """Run the simulator and return the exit code.
 
     A cycle starts every options.interval seconds, measured with clock; the time
-    a cycle takes is subtracted from the wait. No exception from a cycle leaves
+    a cycle takes is subtracted from the wait. The parameters file is checked at
+    the start of every cycle (see simulator.settings). No exception from a cycle leaves
     this function. It returns after options.cycles cycles, or when it is
     interrupted (KeyboardInterrupt or SystemExit).
     """
     try:
-        parameters = parameters_module.load(options.parameters)
+        settings = Settings(options.parameters)
     except (OSError, ValueError) as error:
         logger.error("cannot load parameters: %s", error)
         return EXIT_CONFIGURATION
 
     seed = options.seed if options.seed is not None else random.SystemRandom().randrange(2**32)
     generator = random.Random(seed)
-    state = State.initial(parameters)
+    # The starting values are only read here; the other parameters are read
+    # again every cycle, so a saved parameters file applies without a restart.
+    state = State.initial(settings.parameters)
     if writer is None:
         writer = Writer(options.uri)
     logger.info(
@@ -194,7 +197,7 @@ def run(
         while options.cycles is None or cycle < options.cycles:
             cycle += 1
             try:
-                readings = step(state, generator, parameters, now(), options.scenarios)
+                readings = step(state, generator, settings.current(), now(), options.scenarios)
                 if not writer.write(readings):
                     failed_writes += 1
                 if failing:
