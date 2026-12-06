@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
 from api.db import ReadingsRepository, get_readings_repository
-from api.schemas import ErrorOut, ReadingOut, ReadingsQuery
+from api.schemas import AggregatePoint, AggregateQuery, ErrorOut, ReadingOut, ReadingsQuery
 
 router = APIRouter(
     prefix="/api",
@@ -28,6 +29,29 @@ Repository = Annotated[ReadingsRepository, Depends(get_readings_repository)]
 def get_latest_readings(repository: Repository) -> list[ReadingOut]:
     """Return the newest reading of each sensor."""
     return [ReadingOut.from_document(document) for document in repository.latest()]
+
+
+@router.get(
+    "/readings/aggregate",
+    response_model=list[AggregatePoint],
+    summary="Média por minuto",
+    description=(
+        "Retorna a média por minuto de um sensor numérico (S01, S02, S05, S07, S08, S09, S10), "
+        "em ordem cronológica. `from` e `to` são inclusivos. Sem `from` e `to`, usa os últimos "
+        "`limit` minutos. `limit` é o número máximo de minutos (padrão 60, máximo 1440)."
+    ),
+)
+def get_aggregate(
+    query: Annotated[AggregateQuery, Query()],
+    repository: Repository,
+) -> list[AggregatePoint]:
+    """Return the per-minute average of a numeric sensor, oldest first."""
+    start, end = query.from_, query.to
+    if start is None and end is None:
+        end = datetime.now(timezone.utc)
+        start = end - timedelta(minutes=query.limit)
+    documents = repository.aggregate(query.sensor, start, end, query.limit)
+    return [AggregatePoint.from_document(document) for document in documents]
 
 
 @router.get(
