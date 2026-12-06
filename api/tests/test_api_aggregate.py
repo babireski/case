@@ -11,6 +11,7 @@ from pymongo.database import Database
 from pymongo.errors import ServerSelectionTimeoutError
 
 from api.db import ReadingsRepository, get_readings_repository
+from api.authentication import get_current_user
 from api.main import create_app
 
 PATH = "/api/readings/aggregate"
@@ -37,6 +38,7 @@ def make_client(repository: Any) -> TestClient:
     """Return a test client of an application that uses the given repository."""
     app = create_app()
     app.dependency_overrides[get_readings_repository] = lambda: repository
+    app.dependency_overrides[get_current_user] = lambda: "test"
     return TestClient(app)
 
 

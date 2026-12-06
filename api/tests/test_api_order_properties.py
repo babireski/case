@@ -10,6 +10,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from api.db import ReadingsRepository, get_readings_repository
+from api.authentication import get_current_user
 from api.main import create_app
 
 SENSORS = ["S01", "S02", "S03", "S04"]
@@ -42,6 +43,7 @@ def make_client(readings: list[dict]) -> TestClient:
         )
     app = create_app()
     app.dependency_overrides[get_readings_repository] = lambda: ReadingsRepository(database)
+    app.dependency_overrides[get_current_user] = lambda: "test"
     return TestClient(app)
 
 

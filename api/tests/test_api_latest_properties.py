@@ -11,6 +11,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from api.db import READINGS_COLLECTION, ReadingsRepository, get_readings_repository
+from api.authentication import get_current_user
 from api.main import create_app
 from shared.sensors import SENSORS
 
@@ -73,6 +74,7 @@ def test_latest_returns_newest_reading_of_each_sensor(readings: list[dict[str, A
 
     app = create_app()
     app.dependency_overrides[get_readings_repository] = lambda: repository
+    app.dependency_overrides[get_current_user] = lambda: "test"
     response = TestClient(app).get("/api/readings/latest")
 
     assert response.status_code == 200

@@ -11,6 +11,7 @@ from hypothesis import strategies as st
 from pydantic import ValidationError
 
 from api.db import get_readings_repository
+from api.authentication import get_current_user
 from api.main import create_app
 from api.schemas import AlertsQuery, PeriodQuery, ReadingsQuery
 from shared.sensors import SENSORS
@@ -51,6 +52,7 @@ class StubRepository:
 stub = StubRepository()
 app = create_app()
 app.dependency_overrides[get_readings_repository] = lambda: stub
+app.dependency_overrides[get_current_user] = lambda: "test"
 client = TestClient(app)
 
 # Text that can travel in a URL: no surrogates and no NUL.
