@@ -20,6 +20,7 @@ from api.config import get_settings
 
 DEFAULT_DATABASE = "telemetry"
 READINGS_COLLECTION = "readings"
+ALERT_LEVELS = ("WARNING", "CRITICAL")
 
 # Milliseconds the client waits before giving up on a server or a connection.
 SERVER_SELECTION_TIMEOUT_MS = 2000
@@ -89,6 +90,29 @@ class ReadingsRepository:
         query: dict[str, Any] = {}
         if sensor is not None:
             query["identifier"] = sensor
+        period: dict[str, datetime] = {}
+        if start is not None:
+            period["$gte"] = start
+        if end is not None:
+            period["$lte"] = end
+        if period:
+            query["timestamp"] = period
+        cursor = self.collection.find(query, {"_id": 0}).sort("timestamp", -1).limit(limit)
+        return list(cursor)
+
+    def alerts(
+        self,
+        level: str | None,
+        start: datetime | None,
+        end: datetime | None,
+        limit: int,
+    ) -> list[dict[str, Any]]:
+        """Return WARNING and CRITICAL readings, newest first.
+
+        With a level, only that level is returned. The bounds of the period are
+        inclusive: start <= timestamp <= end.
+        """
+        query: dict[str, Any] = {"level": {"$in": list(ALERT_LEVELS)} if level is None else level}
         period: dict[str, datetime] = {}
         if start is not None:
             period["$gte"] = start
