@@ -1,0 +1,53 @@
+"""FastAPI application of the telemetry API."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from pymongo.errors import PyMongoError
+
+from api.db import close_client
+
+logger = logging.getLogger(__name__)
+
+DATABASE_UNAVAILABLE = "Banco de dados indisponível"
+INTERNAL_ERROR = "Erro interno"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Start without touching MongoDB and close the client on shutdown."""
+    yield
+    close_client()
+
+
+async def database_error_handler(request: Request, error: Exception) -> JSONResponse:
+    """Answer 503 when MongoDB fails. The API keeps running and retries on the next request."""
+    logger.warning("MongoDB unavailable (%s) on %s", type(error).__name__, request.url.path)
+    return JSONResponse(status_code=503, content={"detail": DATABASE_UNAVAILABLE})
+
+
+async def unexpected_error_handler(request: Request, error: Exception) -> JSONResponse:
+    """Answer 500 without exposing the cause to the client."""
+    logger.error("Unhandled error on %s", request.url.path, exc_info=error)
+    return JSONResponse(status_code=500, content={"detail": INTERNAL_ERROR})
+
+
+def create_app() -> FastAPI:
+    """Build the application with its error handlers."""
+    app = FastAPI(
+        title="Telemetry API",
+        description="Readings, alerts and settings of the factory telemetry dashboard.",
+        version="0.1.0",
+        lifespan=lifespan,
+    )
+    app.add_exception_handler(PyMongoError, database_error_handler)
+    app.add_exception_handler(Exception, unexpected_error_handler)
+    return app
+
+
+app = create_app()
