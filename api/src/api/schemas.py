@@ -27,9 +27,14 @@ MAXIMUM_LIMIT = 1000
 
 def _require_iso_format(value: Any) -> Any:
     """Reject numbers and numeric strings, which Pydantic would read as Unix timestamps."""
-    if not isinstance(value, str) or value.strip().lstrip("+-").replace(".", "", 1).isdigit():
-        raise ValueError("Input should be a valid ISO 8601 date or datetime string")
-    return value
+    message = "must be an ISO 8601 date or date-time"
+    if not isinstance(value, str):
+        raise ValueError(message)
+    try:
+        float(value)  # Any notation: 10, -1.5, 1e-05, inf, nan, with spaces or sign.
+    except ValueError:
+        return value  # Not a number: let Pydantic parse it as ISO 8601.
+    raise ValueError(message)
 
 
 def _as_utc(value: datetime) -> datetime:
