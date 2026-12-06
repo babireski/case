@@ -114,7 +114,8 @@ class State:
         """Return the starting state defined by the parameters.
 
         A starting value of None for S01, S03 or S07 means the correlation
-        target at the starting rotation.
+        target at the starting rotation. Float values are rounded to DECIMALS,
+        like the readings.
         """
         sensors = parameters.sensors
         rotation = sensors.S09.initial
@@ -128,13 +129,13 @@ class State:
         if power is None:
             power = target_power(parameters, rotation)
         return cls(
-            temperature=temperature,
-            pressure=sensors.S02.initial,
+            temperature=round(temperature, DECIMALS),
+            pressure=round(sensors.S02.initial, DECIMALS),
             vibration=[round(vibration, DECIMALS)] * AXES,
-            power=power,
-            humidity=sensors.S08.initial,
+            power=round(power, DECIMALS),
+            humidity=round(sensors.S08.initial, DECIMALS),
             rotation=rotation,
-            reservoir=sensors.S10.initial,
+            reservoir=round(sensors.S10.initial, DECIMALS),
             refill_below=parameters.reservoir.initial_refill_below,
             rotation_target=float(rotation),
         )
