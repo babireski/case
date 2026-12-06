@@ -9,6 +9,8 @@ back succeeds without restarting the API.
 from __future__ import annotations
 
 import threading
+from datetime import datetime
+from typing import Any
 from urllib.parse import urlparse
 
 from pymongo import MongoClient
@@ -72,6 +74,41 @@ class ReadingsRepository:
     def ping(self) -> None:
         """Check that the database answers. Raise PyMongoError when it does not."""
         self._database.command("ping")
+
+    def find(
+        self,
+        sensor: str | None,
+        start: datetime | None,
+        end: datetime | None,
+        limit: int,
+    ) -> list[dict[str, Any]]:
+        """Return readings, newest first, optionally filtered by sensor and period.
+
+        The bounds of the period are inclusive: start <= timestamp <= end.
+        """
+        query: dict[str, Any] = {}
+        if sensor is not None:
+            query["identifier"] = sensor
+        period: dict[str, datetime] = {}
+        if start is not None:
+            period["$gte"] = start
+        if end is not None:
+            period["$lte"] = end
+        if period:
+            query["timestamp"] = period
+        cursor = self.collection.find(query, {"_id": 0}).sort("timestamp", -1).limit(limit)
+        return list(cursor)
+
+    def latest(self) -> list[dict[str, Any]]:
+        """Return the newest reading of each sensor, ordered by identifier."""
+        pipeline = [
+            {"$sort": {"identifier": 1, "timestamp": -1}},
+            {"$group": {"_id": "$identifier", "document": {"$first": "$$ROOT"}}},
+            {"$replaceRoot": {"newRoot": "$document"}},
+            {"$project": {"_id": 0}},
+            {"$sort": {"identifier": 1}},
+        ]
+        return list(self.collection.aggregate(pipeline))
 
 
 def get_readings_repository() -> ReadingsRepository:
