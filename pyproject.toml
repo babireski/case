@@ -1,0 +1,10 @@
+[project]
+name = "telemetry-dashboard"
+version = "0.1.0"
+description = "Factory telemetry ingestion and monitoring: simulator, API and dashboard."
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+# Lets tests import `shared`, `simulator` and `api` from the repository root.
+pythonpath = [".", "simulator/src", "api/src"]
+testpaths = ["shared", "simulator/tests", "api/tests"]

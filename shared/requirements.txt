@@ -1,0 +1,1 @@
+# The shared package (sensor catalog and alert rules) uses only the standard library.
