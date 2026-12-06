@@ -8,10 +8,17 @@ from pathlib import Path
 import pytest
 
 from shared.sensors import Status
-from shared.transitions import ALLOWED, allowed, load, validate
+from shared.parameters import load, replace
+from shared.transitions import ALLOWED, allowed
 from simulator.transitions import INITIAL, transition
 
-CONFIGURATION = Path(__file__).resolve().parents[2] / "config" / "transitions.json"
+CONFIGURATION = Path(__file__).resolve().parents[2] / "config" / "parameters.json"
+REPOSITORY = load(CONFIGURATION)
+
+
+def custom_table(data):
+    """Return the repository parameters with the transitions section replaced, as a table."""
+    return replace(REPOSITORY, "transitions", data).transitions
 
 ALLOWED_PAIRS = [
     (Status.RUNNING, Status.IDLE),
@@ -38,7 +45,7 @@ def pair_id(pair):
 
 @pytest.fixture(scope="module")
 def table():
-    return load(CONFIGURATION)
+    return REPOSITORY.transitions
 
 
 def test_initial_status_is_running():
@@ -122,7 +129,7 @@ def test_repository_table_steps_stay_within_allowed_moves(seed, table):
 @pytest.mark.parametrize("seed", range(5))
 def test_custom_table_running_always_fails(seed):
     """A table that sends RUNNING to FAILURE with certainty always does so."""
-    custom = validate(
+    custom = custom_table(
         {
             "RUNNING": {"FAILURE": 1},
             "IDLE": {"IDLE": 1},
@@ -136,7 +143,7 @@ def test_custom_table_running_always_fails(seed):
 @pytest.mark.parametrize("status", list(Status), ids=lambda status: status.value)
 def test_custom_table_always_stay_keeps_status(status):
     """A table where every status always stays returns the same status."""
-    custom = validate({name.value: {name.value: 1} for name in Status})
+    custom = custom_table({name.value: {name.value: 1} for name in Status})
     generator = random.Random(1)
     for _ in range(10):
         assert transition(status, generator, custom) is status
@@ -145,7 +152,7 @@ def test_custom_table_always_stay_keeps_status(status):
 @pytest.mark.parametrize("seed", range(5))
 def test_custom_table_idle_always_runs(seed):
     """A table that sends IDLE to RUNNING with certainty always does so."""
-    custom = validate(
+    custom = custom_table(
         {
             "RUNNING": {"RUNNING": 1},
             "IDLE": {"RUNNING": 1},

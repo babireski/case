@@ -1,0 +1,60 @@
+{
+  "transitions": {
+    "RUNNING": {
+      "RUNNING": 0.98,
+      "IDLE": 0.018,
+      "FAILURE": 0.002
+    },
+    "IDLE": {
+      "IDLE": 0.80,
+      "RUNNING": 0.20
+    },
+    "FAILURE": {
+      "FAILURE": 0.85,
+      "MAINTENANCE": 0.15
+    },
+    "MAINTENANCE": {
+      "MAINTENANCE": 0.90,
+      "IDLE": 0.10
+    }
+  },
+  "sensors": {
+    "S01": {"step": 5.0, "initial": null},
+    "S02": {"step": 2.0, "initial": 100.0},
+    "S03": {"step": 0.05, "initial": null},
+    "S07": {"step": 2.0, "initial": null},
+    "S08": {"step": 0.5, "initial": 60.0},
+    "S09": {"step": 80, "initial": 2000},
+    "S10": {"step": 0.3, "initial": 100.0}
+  },
+  "smoothing": {
+    "follow": 0.1,
+    "rest": 0.02,
+    "noise": 0.3
+  },
+  "correlation": {
+    "temperature": {"base": 40.0, "slope": 0.19},
+    "vibration": {"base": 0.02, "slope": 0.00016},
+    "power": {"base": 30.0, "slope": 0.03}
+  },
+  "rest": {
+    "pressure": 100.0,
+    "humidity": 60.0
+  },
+  "rotation": {
+    "band": [1500, 3000],
+    "wander": 150,
+    "spike": {"chance": 0.005, "cycles": 10, "target": 3400}
+  },
+  "reservoir": {
+    "refill_above": 90.0,
+    "refill_below": [10.0, 25.0],
+    "initial_refill_below": 20.0
+  },
+  "scenarios": {
+    "overheat": {"target": 950.0, "multiplier": 3},
+    "overpressure": {"target": 230.0, "multiplier": 2},
+    "overspeed": {"target": 3500, "multiplier": 1},
+    "drain": {"multiplier": 10}
+  }
+}

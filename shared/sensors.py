@@ -17,7 +17,7 @@ class Status(str, Enum):
 
 @dataclass(frozen=True)
 class Specification:
-    """Static description of a sensor: type, unit, range and random-walk step."""
+    """Static description of a sensor: type, unit and range."""
 
     identifier: str
     name: str
@@ -25,23 +25,22 @@ class Specification:
     unit: str | None
     minimum: float | None
     maximum: float | None
-    step: float | None
     numeric: bool  # True when the value is a scalar that can be averaged
 
 
 SENSORS: dict[str, Specification] = {
     specification.identifier: specification
     for specification in (
-        Specification("S01", "Temperature", "float", "°C", 20.0, 1000.0, 5.0, True),
-        Specification("S02", "Pressure", "float", "bar", 0.0, 250.0, 2.0, True),
-        Specification("S03", "Vibration", "float_list", "RMS", 0.0, 1.0, 0.05, False),
-        Specification("S04", "Machine status", "str", None, None, None, None, False),
-        Specification("S05", "Part counter", "int", "units", 0, None, None, True),
-        Specification("S06", "Safety barrier", "bool", None, None, None, None, False),
-        Specification("S07", "Power consumption", "float", "kW", 10.0, 150.0, 2.0, True),
-        Specification("S08", "Humidity", "float", "%", 30.0, 90.0, 0.5, True),
-        Specification("S09", "Rotation", "int", "RPM", 0, 3600, 80, True),
-        Specification("S10", "Reservoir level", "float", "%", 0.0, 100.0, 0.3, True),
+        Specification("S01", "Temperature", "float", "°C", 20.0, 1000.0, True),
+        Specification("S02", "Pressure", "float", "bar", 0.0, 250.0, True),
+        Specification("S03", "Vibration", "float_list", "RMS", 0.0, 1.0, False),
+        Specification("S04", "Machine status", "str", None, None, None, False),
+        Specification("S05", "Part counter", "int", "units", 0, None, True),
+        Specification("S06", "Safety barrier", "bool", None, None, None, False),
+        Specification("S07", "Power consumption", "float", "kW", 10.0, 150.0, True),
+        Specification("S08", "Humidity", "float", "%", 30.0, 90.0, True),
+        Specification("S09", "Rotation", "int", "RPM", 0, 3600, True),
+        Specification("S10", "Reservoir level", "float", "%", 0.0, 100.0, True),
     )
 }
 

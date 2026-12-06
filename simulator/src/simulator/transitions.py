@@ -1,7 +1,8 @@
 """Machine status transitions for the simulator (sensor S04).
 
 The probability table comes from configuration, produced by
-shared.transitions.load or shared.transitions.validate. Each step draws the
+shared.parameters.load or shared.parameters.validate (the transitions field of
+the result). Each step draws the
 next status once from the row of the current status.
 """
 
@@ -28,7 +29,7 @@ def transition(
     keep current. Without forced, draw the next status once from the row of
     current in table using generator. The result may equal current.
     The table comes from configuration and must be produced by
-    shared.transitions.validate or shared.transitions.load.
+    shared.parameters.validate or shared.parameters.load.
     """
     current = Status(current)
     if forced is not None:

@@ -1,18 +1,27 @@
-"""Property-based tests for shared.transitions.validate."""
+"""Property-based tests for the transitions section of shared.parameters."""
 
 from __future__ import annotations
 
 import copy
 import json
+from pathlib import Path
 
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from shared.sensors import Status
-from shared.transitions import ALLOWED, serialize, validate
+from shared.parameters import load, replace, serialize
+from shared.parameters import validate as validate_parameters
+from shared.transitions import ALLOWED, Table
 
+REPOSITORY = load(Path(__file__).resolve().parents[2] / "config" / "parameters.json")
 STATUSES = list(Status)
+
+
+def validate(data) -> Table:
+    """Validate a transitions section inside the repository parameters and return its table."""
+    return replace(REPOSITORY, "transitions", data).transitions
 
 
 @st.composite
@@ -74,8 +83,10 @@ def test_valid_table_is_accepted_and_round_trips(data):
     assert data == snapshot
     for status in STATUSES:
         assert set(table[status]) == {status, *ALLOWED[status]}
-    reloaded = validate(json.loads(json.dumps(serialize(table))))
-    assert reloaded == table
+    parameters = replace(REPOSITORY, "transitions", data)
+    reloaded = validate_parameters(json.loads(json.dumps(serialize(parameters))))
+    assert reloaded == parameters
+    assert reloaded.transitions == table
 
 
 @settings(max_examples=200)

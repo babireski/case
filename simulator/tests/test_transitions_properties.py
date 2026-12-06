@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import random
+from pathlib import Path
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from shared.sensors import Status
-from shared.transitions import ALLOWED, Table, allowed, serialize, validate
+from shared.parameters import load, replace, serialize_transitions, validate_transitions
+from shared.transitions import ALLOWED, Table, allowed
 from simulator.transitions import INITIAL, transition
 
 STEPS = 200
+REPOSITORY = load(Path(__file__).resolve().parents[2] / "config" / "parameters.json")
 
 _weight = st.one_of(
     st.just(0.0),
@@ -35,7 +38,7 @@ def tables(draw) -> Table:
         data[status.value] = {
             target.value: weight / total for target, weight in zip(targets, weights)
         }
-    return validate(data)
+    return replace(REPOSITORY, "transitions", data).transitions
 
 
 _statuses = st.sampled_from(list(Status))
@@ -97,4 +100,4 @@ def test_zero_probability_targets_are_never_drawn(table, seed):
 @given(tables())
 def test_generated_tables_survive_serialization(table):
     """Generated tables are valid and round-trip through serialize and validate."""
-    assert validate(serialize(table)) == table
+    assert validate_transitions(serialize_transitions(table)) == table
