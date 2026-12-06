@@ -21,6 +21,15 @@ TESTS ?=
 # Set FORCE=1 to skip the confirmation question in `make reset`.
 FORCE ?=
 
+# Optional: MongoDB for the tests marked `mongo` (they skip without it). Run `make up`
+# first, then e.g. `make test MONGO_TEST_URI=mongodb://localhost:27017`. In the local
+# container mode the host network is used so that localhost reaches the published port.
+# REQUIRE_MONGO=1 makes those tests fail instead of skip (CI sets it).
+MONGO_TEST_URI ?=
+REQUIRE_MONGO ?=
+export MONGO_TEST_URI
+export REQUIRE_MONGO
+
 PYTHON_IMAGE ?= python:3.12-slim
 PIP_CACHE_VOLUME ?= pip-cache
 
@@ -44,6 +53,7 @@ docker run --rm \
 	-e HYPOTHESIS_STORAGE_DIRECTORY=/tmp/hypothesis \
 	-e PIP_CACHE_DIR=/pip-cache \
 	-e PIP_DISABLE_PIP_VERSION_CHECK=1 \
+	$(if $(MONGO_TEST_URI),--network host -e MONGO_TEST_URI -e REQUIRE_MONGO) \
 	-v "$(CURDIR):/app" \
 	-v $(PIP_CACHE_VOLUME):/pip-cache \
 	-w /app \

@@ -8,6 +8,9 @@ requires-python = ">=3.12"
 # Lets tests import `shared`, `simulator` and `api` from the repository root.
 pythonpath = [".", "simulator/src", "api/src"]
 testpaths = ["shared", "simulator/tests", "api/tests"]
+markers = [
+    "mongo: needs a real MongoDB at MONGO_TEST_URI (skipped when it is unavailable)",
+]
 
 [tool.coverage.run]
 source = ["shared", "simulator/src", "api/src"]
