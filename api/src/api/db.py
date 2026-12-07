@@ -160,6 +160,20 @@ class ReadingsRepository:
         ]
         return list(self.collection.aggregate(pipeline))
 
+    def since(self, timestamp: datetime, limit: int) -> list[dict[str, Any]]:
+        """Return readings with timestamp >= `timestamp`, oldest first, at most `limit`.
+
+        The bound is inclusive on purpose: a cycle writes several readings with the same
+        timestamp, so a reading of that cycle may be inserted after a first query. The
+        caller drops the ones it already has.
+        """
+        cursor = (
+            self.collection.find({"timestamp": {"$gte": timestamp}}, {"_id": 0})
+            .sort([("timestamp", 1), ("identifier", 1)])
+            .limit(limit)
+        )
+        return list(cursor)
+
     def latest(self) -> list[dict[str, Any]]:
         """Return the newest reading of each sensor, ordered by identifier."""
         pipeline = [

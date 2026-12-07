@@ -16,6 +16,7 @@ from api.config import get_settings
 from api.db import close_client
 from api.health import router as health_router
 from api.readings import router as readings_router
+from api.stream import router as stream_router
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +59,7 @@ def create_app() -> FastAPI:
     app.include_router(authentication_router)
     app.include_router(readings_router)
     app.include_router(alerts_router)
+    app.include_router(stream_router)
     app.add_exception_handler(PyMongoError, database_error_handler)
     app.add_exception_handler(Exception, unexpected_error_handler)
     return app
