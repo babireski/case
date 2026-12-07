@@ -20,6 +20,8 @@ from api.config import get_settings
 
 DEFAULT_DATABASE = "telemetry"
 READINGS_COLLECTION = "readings"
+SETTINGS_COLLECTION = "settings"
+PARAMETERS_ID = "parameters"
 ALERT_LEVELS = ("WARNING", "CRITICAL")
 
 # Milliseconds the client waits before giving up on a server or a connection.
@@ -189,3 +191,34 @@ class ReadingsRepository:
 def get_readings_repository() -> ReadingsRepository:
     """Return the readings repository. Dependency for the endpoints."""
     return ReadingsRepository(get_database())
+
+
+class SettingsRepository:
+    """Access to the settings collection, which holds the single parameters document."""
+
+    def __init__(self, database: Database) -> None:
+        self.collection = database[SETTINGS_COLLECTION]
+
+    def find(self) -> dict[str, Any] | None:
+        """Return the parameters document, or None when it does not exist."""
+        return self.collection.find_one({"_id": PARAMETERS_ID})
+
+    def seed(self, parameters: dict[str, Any], now: datetime) -> None:
+        """Insert the document if it is missing. An existing document is never changed."""
+        self.collection.update_one(
+            {"_id": PARAMETERS_ID},
+            {"$setOnInsert": {"parameters": parameters, "updated_at": now}},
+            upsert=True,
+        )
+
+    def set_section(self, section: str, data: Any, now: datetime) -> None:
+        """Replace one section of the stored document."""
+        self.collection.update_one(
+            {"_id": PARAMETERS_ID},
+            {"$set": {f"parameters.{section}": data, "updated_at": now}},
+        )
+
+
+def get_settings_repository() -> SettingsRepository:
+    """Return the settings repository. Dependency for the endpoints."""
+    return SettingsRepository(get_database())
