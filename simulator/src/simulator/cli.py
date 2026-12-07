@@ -4,7 +4,7 @@ Options and where their values come from (a flag always wins over the
 environment variable, which wins over the default):
 
     --scenario NAME   SCENARIO       none (normal mode)
-    --interval SEC    INTERVAL       1.5
+    --interval SEC    INTERVAL       1.0
     --uri URI         MONGO_URI      mongodb://localhost:27017/telemetry
     --parameters FILE PARAMETERS_FILE config/parameters.json
     --seed N          -              random
@@ -43,7 +43,7 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_URI = "mongodb://localhost:27017/telemetry"
 DEFAULT_PARAMETERS_FILE = "config/parameters.json"
-DEFAULT_INTERVAL = 1.5
+DEFAULT_INTERVAL = 1.0
 MINIMUM_INTERVAL = 1.0
 MAXIMUM_INTERVAL = 2.0
 

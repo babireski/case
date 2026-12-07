@@ -27,7 +27,7 @@ def parse(*arguments: str, **environment: str):
 def test_defaults() -> None:
     options = parse()
     assert options.scenarios == []
-    assert options.interval == 1.5
+    assert options.interval == 1.0
     assert options.uri == cli.DEFAULT_URI
     assert options.parameters == cli.DEFAULT_PARAMETERS_FILE
     assert options.seed is None
