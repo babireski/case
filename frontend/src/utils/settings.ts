@@ -266,7 +266,7 @@ export const ALERT_LIMITS = {
 } as const;
 
 /** Default interval between readings of the simulator, in seconds. */
-export const CYCLE_SECONDS = 1.5;
+export const CYCLE_SECONDS = 1.0;
 
 const MAX_CYCLES = 100_000;
 

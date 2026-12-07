@@ -28,7 +28,7 @@ services:
       MONGO_URI: mongodb://mongo:27017/telemetry
       # Comma separated scenarios, empty for normal mode (e.g. SCENARIO=overheat,unsafe).
       SCENARIO: ${SCENARIO:-}
-      INTERVAL: ${INTERVAL:-1.5}
+      INTERVAL: ${INTERVAL:-1.0}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       PARAMETERS_FILE: /config/parameters.json
     volumes:

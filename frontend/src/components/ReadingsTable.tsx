@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { getAlerts, getReadings } from "../api/client";
 import { UnavailableError } from "../api/errors";
 import type { Level, Reading, SensorId } from "../types";
@@ -30,6 +30,11 @@ export type FetchReadings = (query: ReadingsQuery, signal?: AbortSignal) => Prom
 export interface ReadingsTableProps {
   /** Data source. Defaults to {@link fetchFilteredReadings}, which queries the API. */
   fetchReadings?: FetchReadings;
+  /**
+   * Live readings (any order) delivered by the telemetry stream. While no search is
+   * active, new ones are merged into the table as they arrive.
+   */
+  live?: Reading[];
 }
 
 /** Page sizes offered to the user. */
@@ -52,6 +57,26 @@ export const fetchFilteredReadings: FetchReadings = async (query, signal) => {
   const rows = await getReadings({ sensor, from, to, limit }, signal);
   return level ? filterReadings(rows, { level }) : rows;
 };
+
+/**
+ * Merge live readings into `rows`: drop duplicates (same sensor and timestamp), keep the
+ * newest `limit` by timestamp. Returns `rows` itself when nothing new arrived.
+ */
+export function mergeLive(rows: Reading[], live: Reading[], limit: number): Reading[] {
+  const known = new Set(rows.map((r) => `${r.identifier}|${r.timestamp}`));
+  const fresh = live.filter((r) => !known.has(`${r.identifier}|${r.timestamp}`));
+  if (fresh.length === 0) return rows;
+  const time = (r: Reading) => {
+    const t = Date.parse(r.timestamp);
+    return Number.isNaN(t) ? -Infinity : t;
+  };
+  return [...rows, ...fresh].sort((a, b) => time(b) - time(a)).slice(0, limit);
+}
+
+/** True when any of the search fields (not the page size) is set. */
+function hasFilters(f: { sensor?: unknown; level?: unknown; from?: unknown; to?: unknown }): boolean {
+  return Boolean(f.sensor || f.level || f.from || f.to);
+}
 
 const LEVEL_ICONS: Record<string, string> = { NORMAL: "✔", WARNING: "⚠", CRITICAL: "✖" };
 
@@ -116,8 +141,11 @@ type Load =
  * Filters are applied with the "Aplicar" button and sent to the data source with
  * English codes; sorting is done locally. Loading, error and empty states are
  * shown inside the table area.
+ *
+ * With no filter set or applied, new `live` readings are merged in automatically. Any
+ * filter (typed or applied) freezes the rows; clearing the filters reloads and resumes.
  */
-export function ReadingsTable({ fetchReadings = fetchFilteredReadings }: ReadingsTableProps) {
+export function ReadingsTable({ fetchReadings = fetchFilteredReadings, live }: ReadingsTableProps) {
   const id = useId();
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [applied, setApplied] = useState<ReadingsQuery>(() => toQuery(EMPTY_DRAFT));
@@ -127,19 +155,38 @@ export function ReadingsTable({ fetchReadings = fetchFilteredReadings }: Reading
     direction: "descending",
   });
 
+  const [generation, setGeneration] = useState(0);
+  const searching = hasFilters(draft) || hasFilters(applied);
+  const liveRef = useRef(live);
+  liveRef.current = live;
+
   useEffect(() => {
     const controller = new AbortController();
     setLoad({ state: "loading" });
     fetchReadings(applied, controller.signal).then(
       (rows) => {
-        if (!controller.signal.aborted) setLoad({ state: "ready", rows });
+        if (controller.signal.aborted) return;
+        const extra = liveRef.current;
+        setLoad({
+          state: "ready",
+          rows: extra && !hasFilters(applied) ? mergeLive(rows, extra, applied.limit) : rows,
+        });
       },
       (error: unknown) => {
         if (!controller.signal.aborted) setLoad({ state: "error", message: errorMessage(error) });
       },
     );
     return () => controller.abort();
-  }, [applied, fetchReadings]);
+  }, [applied, fetchReadings, generation]);
+
+  useEffect(() => {
+    if (searching || !live || live.length === 0) return;
+    setLoad((current) => {
+      if (current.state !== "ready") return current;
+      const rows = mergeLive(current.rows, live, applied.limit);
+      return rows === current.rows ? current : { state: "ready", rows };
+    });
+  }, [live, searching, applied.limit]);
 
   const rows = useMemo(
     () => (load.state === "ready" ? sortReadings(load.rows, sort.key, sort.direction) : []),
@@ -147,7 +194,10 @@ export function ReadingsTable({ fetchReadings = fetchFilteredReadings }: Reading
   );
 
   function update<K extends keyof Draft>(key: K, value: Draft[K]) {
-    setDraft((current) => ({ ...current, [key]: value }));
+    const next = { ...draft, [key]: value };
+    setDraft(next);
+    // Emptying the last filter by hand ends the search: reload to catch up.
+    if (hasFilters(draft) && !hasFilters(next) && !hasFilters(applied)) setGeneration((g) => g + 1);
   }
 
   function submit(event: FormEvent) {
@@ -173,6 +223,10 @@ export function ReadingsTable({ fetchReadings = fetchFilteredReadings }: Reading
       <h2 className="card-title" id={`${id}-title`}>
         Leituras
       </h2>
+
+      <p className="readings-table__mode" aria-live="polite">
+        {searching ? "Atualização pausada durante a pesquisa" : "Atualização automática"}
+      </p>
 
       <form className="readings-table__filters" onSubmit={submit} aria-label="Filtros de leituras">
         <label className="readings-table__field">
