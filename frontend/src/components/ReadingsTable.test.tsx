@@ -147,6 +147,93 @@ describe("ReadingsTable", () => {
   });
 });
 
+describe("ReadingsTable auto-update", () => {
+  const NEW: Reading = { identifier: "S03", value: 1.2, timestamp: "2024-05-01T10:05:00Z", level: "NORMAL" };
+  const NEWER: Reading = { identifier: "S01", value: 351, timestamp: "2024-05-01T10:06:00Z", level: "NORMAL" };
+
+  function firstSensor(): string {
+    return sensorOrder()[0]?.slice(-3) ?? "";
+  }
+
+  it("merges new live readings without duplicates while no search is active", async () => {
+    const { rerender } = render(<ReadingsTable fetchReadings={source()} live={[]} />);
+    await screen.findByText(/Temperatura/);
+    expect(screen.getByText("Atualização automática")).toBeInTheDocument();
+
+    rerender(<ReadingsTable fetchReadings={source()} live={[...ROWS, NEW]} />);
+    await waitFor(() => expect(sensorOrder()).toHaveLength(4));
+    expect(firstSensor()).toBe("S03");
+  });
+
+  it("keeps the user's sort when new readings arrive", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ReadingsTable fetchReadings={source()} live={[]} />);
+    await screen.findByText(/Temperatura/);
+    await user.click(screen.getByRole("button", { name: /Sensor/ }));
+    rerender(<ReadingsTable fetchReadings={source()} live={[NEW]} />);
+    await waitFor(() => expect(sensorOrder()).toHaveLength(4));
+    expect(header("Sensor")).toHaveAttribute("aria-sort", "ascending");
+    expect(sensorOrder().map((s) => s.slice(-3))).toEqual(["S01", "S02", "S03", "S04"]);
+  });
+
+  it("caps the rows at the current limit", async () => {
+    const fetchReadings = source(ROWS.slice(0, 2));
+    const user = userEvent.setup();
+    const { rerender } = render(<ReadingsTable fetchReadings={fetchReadings} live={[]} />);
+    await screen.findByText(/Temperatura/);
+    await user.selectOptions(screen.getByLabelText("Limite"), "50");
+    await user.click(screen.getByRole("button", { name: "Aplicar" }));
+    await waitFor(() => expect(fetchReadings).toHaveBeenCalledTimes(2));
+    const many: Reading[] = Array.from({ length: 60 }, (_, i) => ({
+      identifier: "S01",
+      value: i,
+      timestamp: new Date(Date.UTC(2024, 4, 2, 0, i)).toISOString(),
+      level: "NORMAL",
+    }));
+    rerender(<ReadingsTable fetchReadings={fetchReadings} live={many} />);
+    await waitFor(() => expect(sensorOrder()).toHaveLength(50));
+  });
+
+  it("does not update while a filter is applied or being typed, and resumes after clearing", async () => {
+    const user = userEvent.setup();
+    const fetchReadings = source();
+    const { rerender } = render(<ReadingsTable fetchReadings={fetchReadings} live={[]} />);
+    await screen.findByText(/Temperatura/);
+
+    await user.selectOptions(screen.getByLabelText("Sensor"), "S01");
+    expect(screen.getByText("Atualização pausada durante a pesquisa")).toBeInTheDocument();
+    rerender(<ReadingsTable fetchReadings={fetchReadings} live={[NEW]} />);
+    expect(sensorOrder()).toHaveLength(3);
+
+    await user.click(screen.getByRole("button", { name: "Aplicar" }));
+    await waitFor(() => expect(fetchReadings).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText("Carregando…")).not.toBeInTheDocument());
+    rerender(<ReadingsTable fetchReadings={fetchReadings} live={[NEW, NEWER]} />);
+    expect(sensorOrder()).toHaveLength(3);
+    expect(fetchReadings).toHaveBeenCalledTimes(2);
+
+    await user.click(screen.getByRole("button", { name: "Limpar" }));
+    await waitFor(() => expect(fetchReadings).toHaveBeenCalledTimes(3));
+    expect(screen.getByText("Atualização automática")).toBeInTheDocument();
+    await waitFor(() => expect(sensorOrder()).toHaveLength(5));
+    expect(firstSensor()).toBe("S01");
+
+    rerender(<ReadingsTable fetchReadings={fetchReadings} live={[NEW, NEWER, { ...NEW, timestamp: "2024-05-01T10:07:00Z" }]} />);
+    await waitFor(() => expect(sensorOrder()).toHaveLength(6));
+  });
+
+  it("reloads when the typed filters are emptied by hand", async () => {
+    const user = userEvent.setup();
+    const fetchReadings = source();
+    render(<ReadingsTable fetchReadings={fetchReadings} live={[]} />);
+    await screen.findByText(/Temperatura/);
+    await user.selectOptions(screen.getByLabelText("Sensor"), "S01");
+    await user.selectOptions(screen.getByLabelText("Sensor"), "Todos");
+    await waitFor(() => expect(fetchReadings).toHaveBeenCalledTimes(2));
+    expect(screen.getByText("Atualização automática")).toBeInTheDocument();
+  });
+});
+
 describe("fetchFilteredReadings", () => {
   function stubFetch(rows: Reading[]) {
     const mock = vi.fn(async () => new Response(JSON.stringify(rows), { status: 200 }));

@@ -51,7 +51,7 @@ function Dashboard({ navigation }: { navigation: ReactNode }) {
       <GaugePanel latest={latest} />
       <StatusIndicators latest={latest} />
       <HistoryChart history={history} />
-      <ReadingsTable />
+      <ReadingsTable live={history} />
     </main>
   );
 }
