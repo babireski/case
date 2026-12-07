@@ -1,0 +1,93 @@
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+}
+
+.settings-label {
+  font-weight: 600;
+}
+
+.settings-unit {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.settings-input {
+  width: 100%;
+  max-width: 14rem;
+  padding: var(--space-2);
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+}
+
+.settings-input:disabled {
+  color: var(--color-text-muted);
+  background: var(--color-panel-raised);
+  cursor: not-allowed;
+}
+
+.settings-range {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.settings-range .settings-input {
+  max-width: 7rem;
+}
+
+.settings-hint,
+.settings-description {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.settings-error {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-critical);
+}
+
+.settings-field-invalid {
+  border-color: var(--color-critical);
+  background: var(--color-critical-bg);
+}
+
+.settings-input-invalid {
+  border-color: var(--color-critical);
+  border-width: 2px;
+}
+
+.settings-group {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.settings-group legend {
+  padding: 0 var(--space-2);
+  font-weight: 600;
+}

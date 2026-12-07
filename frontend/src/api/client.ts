@@ -1,5 +1,14 @@
 /** Typed HTTP client of the telemetry API. */
-import type { AggregatePoint, Reading, SensorId } from "../types";
+import type {
+  AggregatePoint,
+  Reading,
+  SectionDocument,
+  SectionName,
+  SensorId,
+  SettingsDocument,
+  SettingsGroup,
+  SettingsSchema,
+} from "../types";
 import {
   NetworkError,
   ServerError,
@@ -23,7 +32,7 @@ export type Params = Record<string, ParamValue>;
 
 /** Options of {@link request}. */
 export interface RequestOptions {
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PUT";
   params?: Params;
   body?: unknown;
   signal?: AbortSignal;
@@ -204,4 +213,28 @@ export function getAggregate(
 /** API and database state. Public: sends no token. */
 export function getHealth(signal?: AbortSignal): Promise<Health> {
   return request<Health>("/health", { signal, authenticated: false });
+}
+
+/** Every section of the simulation parameters stored by the API. */
+export function getSettings(signal?: AbortSignal): Promise<SettingsDocument> {
+  return request<SettingsDocument>("/settings", { signal });
+}
+
+/** Labels, units, bounds and descriptions of every section and field. */
+export function getSettingsSchema(signal?: AbortSignal): Promise<SettingsSchema> {
+  return request<SettingsSchema>("/settings/schema", { signal });
+}
+
+/** Replace one section. A 422 raises a `ValidationError` whose message starts with the field path. */
+export function putSection(
+  section: SectionName,
+  data: SettingsGroup,
+  signal?: AbortSignal,
+): Promise<SectionDocument> {
+  return request<SectionDocument>(`/settings/${section}`, { method: "PUT", body: data, signal });
+}
+
+/** Restore one section to the values of the parameters file and return it. */
+export function resetSection(section: SectionName, signal?: AbortSignal): Promise<SectionDocument> {
+  return request<SectionDocument>(`/settings/${section}/reset`, { method: "POST", signal });
 }
