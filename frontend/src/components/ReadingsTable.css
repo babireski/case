@@ -1,0 +1,86 @@
+.readings-table__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.readings-table__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.readings-table__field select,
+.readings-table__field input {
+  padding: var(--space-2);
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: inherit;
+}
+
+.readings-table__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.readings-table__scroll {
+  overflow-x: auto;
+}
+
+.readings-table__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.readings-table__table th,
+.readings-table__table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.readings-table__sort {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.readings-table__arrow {
+  margin-left: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.readings-table__id {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+
+.readings-table__value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.readings-table__message {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+}
+
+.readings-table__message.form-error {
+  color: var(--color-critical);
+}
+.readings-table__mode {
+  margin: 0 0 var(--space-3);
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}

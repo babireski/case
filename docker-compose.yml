@@ -1,0 +1,71 @@
+services:
+  mongo:
+    image: mongo:7
+    # No restart policy on purpose: a manually stopped container must stay stopped.
+    ports:
+      # Exposed for local development (e.g. mongosh, Compass). Override with MONGO_PORT.
+      - "${MONGO_PORT:-27017}:27017"
+    volumes:
+      - data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  simulator:
+    build:
+      context: .
+      dockerfile: simulator/Dockerfile
+    # Starts only after MongoDB answers its healthcheck.
+    depends_on:
+      mongo:
+        condition: service_healthy
+    # No restart policy, like mongo: `make down` and manual stops must stay stopped.
+    # The simulator keeps running when the database is down, so it needs none.
+    environment:
+      MONGO_URI: mongodb://mongo:27017/telemetry
+      # Comma separated scenarios, empty for normal mode (e.g. SCENARIO=overheat,unsafe).
+      SCENARIO: ${SCENARIO:-}
+      INTERVAL: ${INTERVAL:-1.0}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      PARAMETERS_FILE: /config/parameters.json
+    volumes:
+      - ./config:/config:ro
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    # Starts only after MongoDB answers its healthcheck.
+    depends_on:
+      mongo:
+        condition: service_healthy
+    # No restart policy, like the other services. The API starts without touching
+    # MongoDB and recovers by itself when the database comes back.
+    environment:
+      MONGO_URI: mongodb://mongo:27017/telemetry
+      # Development defaults: set real values in .env before any shared use.
+      JWT_SECRET: ${JWT_SECRET:-development-only-signing-key-change-me}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+      PARAMETERS_FILE: /config/parameters.json
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./config:/config:ro
+
+  frontend:
+    build:
+      context: frontend
+    # nginx resolves the api host name when it starts, so the API container must exist.
+    depends_on:
+      - api
+    # No restart policy, like the other services.
+    ports:
+      # Dashboard URL: http://localhost:8080. Override with FRONTEND_PORT.
+      - "${FRONTEND_PORT:-8080}:80"
+
+volumes:
+  data:

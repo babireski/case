@@ -1,0 +1,638 @@
+{
+  "transitions": {
+    "title": "Transições de estado",
+    "description": "Probabilidade de cada mudança do estado da máquina a cada ciclo. Cada linha deve somar 1.",
+    "fields": {
+      "RUNNING": {
+        "label": "Saindo de RUNNING",
+        "fields": {
+          "RUNNING": {
+            "label": "Permanecer em RUNNING",
+            "description": "Probabilidade, a cada ciclo, de a máquina continuar em operação.",
+            "unit": null,
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          },
+          "IDLE": {
+            "label": "RUNNING para IDLE",
+            "description": "Probabilidade, a cada ciclo, de a máquina passar de operação para ociosa.",
+            "unit": null,
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          },
+          "FAILURE": {
+            "label": "RUNNING para FAILURE",
+            "description": "Probabilidade, a cada ciclo, de a máquina passar de operação para falha.",
+            "unit": null,
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          }
+        }
+      },
+      "IDLE": {
+        "label": "Saindo de IDLE",
+        "fields": {
+          "IDLE": {
+            "label": "Permanecer em IDLE",
+            "description": "Probabilidade, a cada ciclo, de a máquina continuar em ociosa.",
+            "unit": null,
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          },
+          "RUNNING": {
+            "label": "IDLE para RUNNING",
+            "description": "Probabilidade, a cada ciclo, de a máquina passar de ociosa para operação.",
+            "unit": null,
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          }
+        }
+      },
+      "MAINTENANCE": {
+        "label": "Saindo de MAINTENANCE",
+        "fields": {
+          "MAINTENANCE": {
+            "label": "Permanecer em MAINTENANCE",
+            "description": "Probabilidade, a cada ciclo, de a máquina continuar em manutenção.",
+            "unit": null,
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          },
+          "IDLE": {
+            "label": "MAINTENANCE para IDLE",
+            "description": "Probabilidade, a cada ciclo, de a máquina passar de manutenção para ociosa.",
+            "unit": null,
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          }
+        }
+      },
+      "FAILURE": {
+        "label": "Saindo de FAILURE",
+        "fields": {
+          "FAILURE": {
+            "label": "Permanecer em FAILURE",
+            "description": "Probabilidade, a cada ciclo, de a máquina continuar em falha.",
+            "unit": null,
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          },
+          "MAINTENANCE": {
+            "label": "FAILURE para MAINTENANCE",
+            "description": "Probabilidade, a cada ciclo, de a máquina passar de falha para manutenção.",
+            "unit": null,
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          }
+        }
+      }
+    }
+  },
+  "sensors": {
+    "title": "Sensores",
+    "description": "Passo máximo por ciclo e valor inicial de cada sensor que varia por passeio aleatório.",
+    "fields": {
+      "S01": {
+        "label": "Sensor S01",
+        "fields": {
+          "step": {
+            "label": "Passo máximo da temperatura",
+            "description": "Maior variação do valor em um ciclo, o que limita a velocidade do passeio aleatório.",
+            "unit": "°C",
+            "type": "real",
+            "minimum": 0,
+            "maximum": 980.0,
+            "exclusive_minimum": true,
+            "nullable": false
+          },
+          "initial": {
+            "label": "Valor inicial da temperatura",
+            "description": "Valor da primeira leitura antes de qualquer variação; nulo usa o alvo da correlação com a rotação.",
+            "unit": "°C",
+            "type": "real",
+            "minimum": 20.0,
+            "maximum": 1000.0,
+            "exclusive_minimum": false,
+            "nullable": true
+          }
+        }
+      },
+      "S02": {
+        "label": "Sensor S02",
+        "fields": {
+          "step": {
+            "label": "Passo máximo da pressão",
+            "description": "Maior variação do valor em um ciclo, o que limita a velocidade do passeio aleatório.",
+            "unit": "bar",
+            "type": "real",
+            "minimum": 0,
+            "maximum": 250.0,
+            "exclusive_minimum": true,
+            "nullable": false
+          },
+          "initial": {
+            "label": "Valor inicial da pressão",
+            "description": "Valor da primeira leitura antes de qualquer variação.",
+            "unit": "bar",
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 250.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          }
+        }
+      },
+      "S03": {
+        "label": "Sensor S03",
+        "fields": {
+          "step": {
+            "label": "Passo máximo da vibração",
+            "description": "Maior variação do valor em um ciclo, o que limita a velocidade do passeio aleatório.",
+            "unit": "RMS",
+            "type": "real",
+            "minimum": 0,
+            "maximum": 1.0,
+            "exclusive_minimum": true,
+            "nullable": false
+          },
+          "initial": {
+            "label": "Valor inicial da vibração",
+            "description": "Valor da primeira leitura antes de qualquer variação; nulo usa o alvo da correlação com a rotação.",
+            "unit": "RMS",
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "exclusive_minimum": false,
+            "nullable": true
+          }
+        }
+      },
+      "S07": {
+        "label": "Sensor S07",
+        "fields": {
+          "step": {
+            "label": "Passo máximo da potência",
+            "description": "Maior variação do valor em um ciclo, o que limita a velocidade do passeio aleatório.",
+            "unit": "kW",
+            "type": "real",
+            "minimum": 0,
+            "maximum": 140.0,
+            "exclusive_minimum": true,
+            "nullable": false
+          },
+          "initial": {
+            "label": "Valor inicial da potência",
+            "description": "Valor da primeira leitura antes de qualquer variação; nulo usa o alvo da correlação com a rotação.",
+            "unit": "kW",
+            "type": "real",
+            "minimum": 10.0,
+            "maximum": 150.0,
+            "exclusive_minimum": false,
+            "nullable": true
+          }
+        }
+      },
+      "S08": {
+        "label": "Sensor S08",
+        "fields": {
+          "step": {
+            "label": "Passo máximo da umidade",
+            "description": "Maior variação do valor em um ciclo, o que limita a velocidade do passeio aleatório.",
+            "unit": "%",
+            "type": "real",
+            "minimum": 0,
+            "maximum": 60.0,
+            "exclusive_minimum": true,
+            "nullable": false
+          },
+          "initial": {
+            "label": "Valor inicial da umidade",
+            "description": "Valor da primeira leitura antes de qualquer variação.",
+            "unit": "%",
+            "type": "real",
+            "minimum": 30.0,
+            "maximum": 90.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          }
+        }
+      },
+      "S09": {
+        "label": "Sensor S09",
+        "fields": {
+          "step": {
+            "label": "Passo máximo da rotação",
+            "description": "Maior variação do valor em um ciclo, o que limita a velocidade do passeio aleatório.",
+            "unit": "RPM",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600,
+            "exclusive_minimum": true,
+            "nullable": false
+          },
+          "initial": {
+            "label": "Valor inicial da rotação",
+            "description": "Valor da primeira leitura antes de qualquer variação.",
+            "unit": "RPM",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600,
+            "exclusive_minimum": false,
+            "nullable": false
+          }
+        }
+      },
+      "S10": {
+        "label": "Sensor S10",
+        "fields": {
+          "step": {
+            "label": "Passo máximo do nível do reservatório",
+            "description": "Maior variação do valor em um ciclo, o que limita a velocidade do passeio aleatório.",
+            "unit": "%",
+            "type": "real",
+            "minimum": 0,
+            "maximum": 100.0,
+            "exclusive_minimum": true,
+            "nullable": false
+          },
+          "initial": {
+            "label": "Valor inicial do nível do reservatório",
+            "description": "Valor da primeira leitura antes de qualquer variação.",
+            "unit": "%",
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 100.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          }
+        }
+      }
+    }
+  },
+  "smoothing": {
+    "title": "Suavização",
+    "description": "Como os valores seguem seus alvos e quanto ruído carregam em cada ciclo.",
+    "fields": {
+      "follow": {
+        "label": "Fração de aproximação",
+        "description": "Parte da distância até o alvo percorrida por ciclo pelos sensores ligados à rotação.",
+        "unit": null,
+        "type": "real",
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "exclusive_minimum": false,
+        "nullable": false
+      },
+      "rest": {
+        "label": "Velocidade de aproximação do repouso",
+        "description": "Parte da distância até os valores da seção Repouso percorrida por ciclo pela pressão e pela umidade.",
+        "unit": null,
+        "type": "real",
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "exclusive_minimum": false,
+        "nullable": false
+      },
+      "noise": {
+        "label": "Ruído",
+        "description": "Amplitude do ruído por ciclo, como fração do passo do sensor.",
+        "unit": null,
+        "type": "real",
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "exclusive_minimum": false,
+        "nullable": false
+      }
+    }
+  },
+  "correlation": {
+    "title": "Correlação",
+    "description": "Temperatura, vibração e potência buscam um alvo que cresce linearmente com a rotação.",
+    "fields": {
+      "temperature": {
+        "label": "Temperatura",
+        "fields": {
+          "base": {
+            "label": "Base da temperatura",
+            "description": "Valor-alvo da temperatura com a máquina parada (rotação zero).",
+            "unit": "°C",
+            "type": "real",
+            "minimum": 20.0,
+            "maximum": 1000.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          },
+          "slope": {
+            "label": "Inclinação da temperatura",
+            "description": "Quanto o alvo da temperatura sobe a cada RPM de rotação.",
+            "unit": "°C/RPM",
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 0.2722222222222222,
+            "exclusive_minimum": false,
+            "nullable": false
+          }
+        }
+      },
+      "vibration": {
+        "label": "Vibração",
+        "fields": {
+          "base": {
+            "label": "Base da vibração",
+            "description": "Valor-alvo da vibração com a máquina parada (rotação zero).",
+            "unit": "RMS",
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          },
+          "slope": {
+            "label": "Inclinação da vibração",
+            "description": "Quanto o alvo da vibração sobe a cada RPM de rotação.",
+            "unit": "RMS/RPM",
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 0.0002777777777777778,
+            "exclusive_minimum": false,
+            "nullable": false
+          }
+        }
+      },
+      "power": {
+        "label": "Potência",
+        "fields": {
+          "base": {
+            "label": "Base da potência",
+            "description": "Valor-alvo da potência com a máquina parada (rotação zero).",
+            "unit": "kW",
+            "type": "real",
+            "minimum": 10.0,
+            "maximum": 150.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          },
+          "slope": {
+            "label": "Inclinação da potência",
+            "description": "Quanto o alvo da potência sobe a cada RPM de rotação.",
+            "unit": "kW/RPM",
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 0.03888888888888889,
+            "exclusive_minimum": false,
+            "nullable": false
+          }
+        }
+      }
+    },
+    "constraints": [
+      "O alvo de cada correlação deve ficar dentro da faixa do sensor em toda a faixa de rotação."
+    ]
+  },
+  "rest": {
+    "title": "Repouso",
+    "description": "Valores para os quais a pressão e a umidade tendem quando nenhum cenário está ativo.",
+    "fields": {
+      "pressure": {
+        "label": "Pressão de repouso",
+        "description": "Valor para o qual a pressão tende lentamente.",
+        "unit": "bar",
+        "type": "real",
+        "minimum": 0.0,
+        "maximum": 250.0,
+        "exclusive_minimum": false,
+        "nullable": false
+      },
+      "humidity": {
+        "label": "Umidade de repouso",
+        "description": "Valor para o qual a umidade tende lentamente.",
+        "unit": "%",
+        "type": "real",
+        "minimum": 30.0,
+        "maximum": 90.0,
+        "exclusive_minimum": false,
+        "nullable": false
+      }
+    }
+  },
+  "rotation": {
+    "title": "Rotação",
+    "description": "Rotação-alvo da máquina em operação e os picos ocasionais.",
+    "fields": {
+      "band": {
+        "label": "Faixa normal",
+        "description": "Mínimo e máximo da rotação-alvo em operação normal.",
+        "unit": "RPM",
+        "type": "integer_range",
+        "minimum": 0,
+        "maximum": 3600,
+        "exclusive_minimum": false,
+        "nullable": false
+      },
+      "wander": {
+        "label": "Variação do alvo",
+        "description": "Maior mudança da rotação-alvo por ciclo dentro da faixa normal.",
+        "unit": "RPM",
+        "type": "real",
+        "minimum": 0.0,
+        "maximum": 3600.0,
+        "exclusive_minimum": false,
+        "nullable": false
+      },
+      "spike": {
+        "label": "Pico",
+        "fields": {
+          "chance": {
+            "label": "Probabilidade de pico",
+            "description": "Chance, a cada ciclo, de começar um pico de rotação.",
+            "unit": null,
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          },
+          "cycles": {
+            "label": "Duração do pico",
+            "description": "Número de ciclos em que a rotação-alvo fica no valor do pico.",
+            "unit": "ciclos",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "exclusive_minimum": true,
+            "nullable": false
+          },
+          "target": {
+            "label": "Rotação do pico",
+            "description": "Rotação-alvo durante um pico.",
+            "unit": "RPM",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600,
+            "exclusive_minimum": false,
+            "nullable": false
+          }
+        }
+      }
+    }
+  },
+  "reservoir": {
+    "title": "Reservatório",
+    "description": "Quando a bomba liga e desliga e como o nível do reservatório oscila.",
+    "fields": {
+      "refill_above": {
+        "label": "Nível para desligar a bomba",
+        "description": "Nível em que a bomba desliga e o reservatório volta a esvaziar.",
+        "unit": "%",
+        "type": "real",
+        "minimum": 0.0,
+        "maximum": 100.0,
+        "exclusive_minimum": false,
+        "nullable": false
+      },
+      "refill_below": {
+        "label": "Faixa para ligar a bomba",
+        "description": "Mínimo e máximo do nível em que a bomba liga; um valor é sorteado nessa faixa a cada ciclo de esvaziamento.",
+        "unit": "%",
+        "type": "real_range",
+        "minimum": 0.0,
+        "maximum": 100.0,
+        "exclusive_minimum": false,
+        "nullable": false
+      },
+      "initial_refill_below": {
+        "label": "Nível inicial para ligar a bomba",
+        "description": "Nível em que a bomba liga no primeiro ciclo de esvaziamento.",
+        "unit": "%",
+        "type": "real",
+        "minimum": 0.0,
+        "maximum": 100.0,
+        "exclusive_minimum": false,
+        "nullable": false
+      }
+    }
+  },
+  "scenarios": {
+    "title": "Cenários",
+    "description": "Alvo e velocidade com que cada cenário de alerta empurra os sensores.",
+    "fields": {
+      "overheat": {
+        "label": "Superaquecimento",
+        "fields": {
+          "target": {
+            "label": "Temperatura-alvo",
+            "description": "Temperatura que o cenário busca.",
+            "unit": "°C",
+            "type": "real",
+            "minimum": 20.0,
+            "maximum": 1000.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          },
+          "multiplier": {
+            "label": "Multiplicador do passo",
+            "description": "Quantas vezes o passo da temperatura é permitido no cenário.",
+            "unit": null,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "exclusive_minimum": true,
+            "nullable": false
+          }
+        }
+      },
+      "overpressure": {
+        "label": "Sobrepressão",
+        "fields": {
+          "target": {
+            "label": "Pressão-alvo",
+            "description": "Pressão que o cenário busca.",
+            "unit": "bar",
+            "type": "real",
+            "minimum": 0.0,
+            "maximum": 250.0,
+            "exclusive_minimum": false,
+            "nullable": false
+          },
+          "multiplier": {
+            "label": "Multiplicador do passo",
+            "description": "Quantas vezes o passo da pressão é permitido no cenário.",
+            "unit": null,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "exclusive_minimum": true,
+            "nullable": false
+          }
+        }
+      },
+      "overspeed": {
+        "label": "Sobrerrotação",
+        "fields": {
+          "target": {
+            "label": "Rotação-alvo",
+            "description": "Rotação que o cenário busca.",
+            "unit": "RPM",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600,
+            "exclusive_minimum": false,
+            "nullable": false
+          },
+          "multiplier": {
+            "label": "Multiplicador do passo",
+            "description": "Quantas vezes o passo da rotação é permitido no cenário.",
+            "unit": null,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "exclusive_minimum": true,
+            "nullable": false
+          }
+        }
+      },
+      "drain": {
+        "label": "Esvaziamento",
+        "fields": {
+          "multiplier": {
+            "label": "Multiplicador do passo",
+            "description": "Quantas vezes o passo do nível cai por ciclo no cenário.",
+            "unit": null,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "exclusive_minimum": true,
+            "nullable": false
+          }
+        }
+      }
+    }
+  }
+}

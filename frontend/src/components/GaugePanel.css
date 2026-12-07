@@ -1,0 +1,54 @@
+.gauge-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-3);
+}
+
+.gauge {
+  text-align: center;
+}
+
+.gauge-meter {
+  max-width: 20rem;
+  margin: 0 auto;
+}
+
+.gauge-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gauge-zone {
+  fill: none;
+  stroke-width: 14;
+}
+
+.gauge-zone-normal {
+  stroke: var(--color-normal);
+}
+
+.gauge-tick {
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+.gauge-tick-label {
+  fill: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.gauge-needle {
+  stroke: var(--color-text);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.gauge-hub {
+  fill: var(--color-text);
+}
+
+.gauge-value {
+  margin-top: var(--space-2);
+}
