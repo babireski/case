@@ -165,12 +165,13 @@ def run(
 
     A cycle starts every options.interval seconds, measured with clock; the time
     a cycle takes is subtracted from the wait. The parameters file is checked at
-    the start of every cycle (see simulator.settings). No exception from a cycle leaves
+    the start of every cycle; once seeded, the parameters document in MongoDB is
+    read every 5 seconds instead (see simulator.settings). No exception from a cycle leaves
     this function. It returns after options.cycles cycles, or when it is
     interrupted (KeyboardInterrupt or SystemExit).
     """
     try:
-        settings = Settings(options.parameters)
+        settings = Settings(options.parameters, uri=options.uri)
     except (OSError, ValueError) as error:
         logger.error("cannot load parameters: %s", error)
         return EXIT_CONFIGURATION
@@ -226,6 +227,7 @@ def run(
             writer.close()
         except Exception:
             logger.exception("closing the writer failed")
+        settings.close()
     logger.info("stopped after %d cycles", cycle)
     return EXIT_OK
 

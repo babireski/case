@@ -10,6 +10,7 @@ import pytest
 
 from simulator import cli
 from simulator.engine import Scenario
+from simulator.settings import Settings
 
 PARAMETERS_FILE = str(Path(__file__).resolve().parents[2] / "config" / "parameters.json")
 FIXED_NOW = datetime(2025, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
@@ -156,6 +157,14 @@ def test_mask_uri_hides_the_password_only() -> None:
 
 
 # main -----------------------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def file_only_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep these tests off MongoDB: Settings reads only the parameters file."""
+    monkeypatch.setattr(
+        cli, "Settings", lambda path, uri=None, **kwargs: Settings(path, **kwargs)
+    )
 
 
 @pytest.fixture
