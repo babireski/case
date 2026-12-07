@@ -1,0 +1,62 @@
+.sensor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-3);
+}
+
+.sensor-card {
+  border-width: 2px;
+  border-left-width: 6px;
+}
+
+.sensor-card--normal {
+  border-color: var(--color-normal);
+}
+
+.sensor-card--warning {
+  border-color: var(--color-warning);
+  background: var(--color-warning-bg);
+}
+
+.sensor-card--critical {
+  border-color: var(--color-critical);
+  background: var(--color-critical-bg);
+  animation: sensor-card-pulse 1.5s ease-in-out infinite;
+}
+
+.sensor-card--neutral {
+  border-color: var(--color-border);
+}
+
+.sensor-card__id {
+  margin-left: var(--space-1);
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
+
+.sensor-card .badge {
+  margin: 0 0 var(--space-2);
+}
+
+.sensor-card__time {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+@keyframes sensor-card-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--color-critical);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sensor-card--critical {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--color-critical);
+  }
+}

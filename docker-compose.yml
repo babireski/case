@@ -56,5 +56,16 @@ services:
     volumes:
       - ./config:/config:ro
 
+  frontend:
+    build:
+      context: frontend
+    # nginx resolves the api host name when it starts, so the API container must exist.
+    depends_on:
+      - api
+    # No restart policy, like the other services.
+    ports:
+      # Dashboard URL: http://localhost:8080. Override with FRONTEND_PORT.
+      - "${FRONTEND_PORT:-8080}:80"
+
 volumes:
   data:

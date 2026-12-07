@@ -58,9 +58,9 @@ define run_pytest
 python -m pytest $(1)
 endef
 prepare_runner :=
-# The workflow installs Node with setup-node beforehand.
+# The workflow installs Node and runs `npm ci` in frontend/ beforehand.
 define run_npm
-cd frontend && npm ci && npm run $(1)
+cd frontend && npm run $(1)
 endef
 prepare_node :=
 else
