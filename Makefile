@@ -3,7 +3,8 @@
 # Commands are hidden by default; add VERBOSE=1 to show them (e.g. `make test VERBOSE=1`).
 
 .DEFAULT_GOAL := help
-.PHONY: help up down restart logs status simulate test coverage clean reset
+.PHONY: help up down restart logs status simulate test coverage clean reset \
+	test-python test-frontend coverage-python coverage-frontend
 
 # Hide the commands Make would echo, unless VERBOSE=1 is given.
 VERBOSE ?=
@@ -14,8 +15,10 @@ endif
 # Optional: limit `make logs` to one compose service, e.g. `make logs SERVICE=mongo`.
 SERVICE ?=
 
-# Optional: limit `make test` and `make coverage` to some paths, e.g. `make test TESTS=shared`.
-# Empty runs everything in testpaths (see pyproject.toml).
+# Optional: limit `make test` and `make coverage`, e.g. `make test TESTS=shared`.
+# Empty runs the Python tests (testpaths in pyproject.toml) and then the frontend
+# tests. `TESTS=frontend` runs only the frontend tests; any other value is passed
+# to pytest and the frontend tests are skipped.
 TESTS ?=
 
 # Set FORCE=1 to skip the confirmation question in `make reset`.
@@ -32,6 +35,17 @@ export REQUIRE_MONGO
 
 PYTHON_IMAGE ?= python:3.12-slim
 PIP_CACHE_VOLUME ?= pip-cache
+NODE_IMAGE ?= node:22-alpine
+NPM_CACHE_VOLUME ?= npm-cache
+
+# Which suites `test` and `coverage` run, depending on TESTS.
+ifeq ($(TESTS),)
+test_suites := python frontend
+else ifeq ($(TESTS),frontend)
+test_suites := frontend
+else
+test_suites := python
+endif
 
 # Test runner.
 # Locally, pytest runs inside a throwaway container as the current user, so no
@@ -44,6 +58,11 @@ define run_pytest
 python -m pytest $(1)
 endef
 prepare_runner :=
+# The workflow installs Node with setup-node beforehand.
+define run_npm
+cd frontend && npm ci && npm run $(1)
+endef
+prepare_node :=
 else
 define run_pytest
 docker run --rm \
@@ -62,6 +81,19 @@ docker run --rm \
 endef
 # A new named volume is owned by root; make it writable for any user.
 prepare_runner = docker run --rm -v $(PIP_CACHE_VOLUME):/pip-cache $(PYTHON_IMAGE) chmod 777 /pip-cache
+# The frontend runs in a Node container as the current user, with a shared npm cache.
+define run_npm
+docker run --rm \
+	--user "$$(id -u):$$(id -g)" \
+	-e HOME=/tmp \
+	-e npm_config_cache=/npm-cache \
+	-v "$(CURDIR)/frontend:/app" \
+	-v $(NPM_CACHE_VOLUME):/npm-cache \
+	-w /app \
+	$(NODE_IMAGE) \
+	sh -c 'npm ci && npm run $(1)'
+endef
+prepare_node = docker run --rm -v $(NPM_CACHE_VOLUME):/npm-cache $(NODE_IMAGE) chmod 777 /npm-cache
 endif
 
 help: ## Show this help
@@ -86,16 +118,28 @@ status: ## Show the state of the services
 simulate: ## Start the Simulator with a scenario (e.g. SCENARIO=overheat)
 	SCENARIO="$(SCENARIO)" docker compose up -d --build --force-recreate simulator
 
-test: ## Run the test suite (optional: TESTS=shared)
+test: $(addprefix test-,$(test_suites)) ## Run the tests (optional: TESTS=shared or TESTS=frontend)
+
+coverage: $(addprefix coverage-,$(test_suites)) ## Run the tests with coverage (HTML in htmlcov/ and frontend/coverage/)
+
+test-python:
 	$(prepare_runner)
 	$(call run_pytest,-q -p no:cacheprovider $(TESTS))
 
-coverage: ## Run the tests with a coverage report (HTML in htmlcov/)
+coverage-python:
 	$(prepare_runner)
 	$(call run_pytest,-q -p no:cacheprovider --cov --cov-report=term-missing --cov-report=html $(TESTS))
 
+test-frontend:
+	$(prepare_node)
+	$(call run_npm,test)
+
+coverage-frontend:
+	$(prepare_node)
+	$(call run_npm,coverage)
+
 clean: ## Remove caches and coverage output (keeps Docker volumes)
-	rm -rf .pytest_cache .hypothesis .coverage htmlcov
+	rm -rf .pytest_cache .hypothesis .coverage htmlcov frontend/coverage
 	find . -name __pycache__ -type d -not -path './.git/*' -prune -exec rm -rf {} +
 
 reset: ## Erase all database data (asks first; FORCE=1 skips the question)
