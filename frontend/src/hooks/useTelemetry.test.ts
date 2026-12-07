@@ -96,6 +96,23 @@ describe("useTelemetry", () => {
     expect(result.current.history[0]?.value).toBe(4);
   });
 
+  it("bounds the history per sensor so busy sensors do not evict the others", () => {
+    const { result } = renderHook(() => useTelemetry(OPTIONS));
+    open(result);
+    act(() => {
+      for (let i = 1; i <= 8; i++) {
+        for (const id of ["S01", "S02", "S07", "S08", "S10"] as const) {
+          current().handlers.onReading?.(reading(id, i, i));
+        }
+      }
+    });
+    for (const id of ["S01", "S02", "S07", "S08", "S10"]) {
+      const values = result.current.history.filter((r) => r.identifier === id).map((r) => r.value);
+      expect(values).toEqual([4, 5, 6, 7, 8]);
+    }
+    expect(result.current.history).toHaveLength(25);
+  });
+
   it("goes degraded on the error event and back to ok on status", () => {
     const { result } = renderHook(() => useTelemetry(OPTIONS));
     open(result);

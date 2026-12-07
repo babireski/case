@@ -12,7 +12,7 @@ export type TelemetryStatus = "loading" | "ok" | "degraded" | "offline";
 export interface TelemetryState {
   /** Latest reading of each sensor seen so far. */
   latest: Partial<Record<SensorId, Reading>>;
-  /** Recent readings, oldest first, bounded by `historyLimit`. */
+  /** Recent readings, oldest first, bounded by `historyLimit` per sensor. */
   history: Reading[];
   status: TelemetryStatus;
   /** Database state as last reported by the API. */
@@ -31,7 +31,7 @@ export interface TelemetryOptions {
   reconnectBaseMs?: number;
   /** Longest wait before reopening the stream. Default 30000. */
   reconnectMaxMs?: number;
-  /** Readings kept in `history`. Default 600. */
+  /** Readings kept in `history` for each sensor. Default 600. */
   historyLimit?: number;
 }
 
@@ -58,6 +58,22 @@ const INITIAL: TelemetryState = {
   lastUpdate: null,
 };
 
+/** Keep at most `limit` readings of each sensor (the newest), preserving the overall order. */
+function trimPerSensor(history: Reading[], limit: number): Reading[] {
+  const counts = new Map<string, number>();
+  for (const r of history) counts.set(r.identifier, (counts.get(r.identifier) ?? 0) + 1);
+  if (![...counts.values()].some((n) => n > limit)) return history;
+  const excess = new Map([...counts].map(([id, n]) => [id, Math.max(0, n - limit)]));
+  return history.filter((r) => {
+    const left = excess.get(r.identifier) ?? 0;
+    if (left > 0) {
+      excess.set(r.identifier, left - 1);
+      return false;
+    }
+    return true;
+  });
+}
+
 function mergeReadings(state: TelemetryState, readings: Reading[], limit: number): TelemetryState {
   if (readings.length === 0) return state;
   const latest = { ...state.latest };
@@ -73,7 +89,7 @@ function mergeReadings(state: TelemetryState, readings: Reading[], limit: number
     known.add(key);
     history = [...history, reading];
   }
-  if (history.length > limit) history = history.slice(history.length - limit);
+  history = trimPerSensor(history, limit);
   return { ...state, latest, history, lastUpdate: new Date() };
 }
 
