@@ -11,7 +11,7 @@ import {
 import { clearToken, getToken, setToken } from "./token";
 
 /** Base URL of the API. Override with `VITE_API_BASE` (no trailing slash). */
-const BASE_URL: string = (import.meta.env.VITE_API_BASE as string | undefined) || "/api";
+export const BASE_URL: string = (import.meta.env.VITE_API_BASE as string | undefined) || "/api";
 
 /** Time limit of a request, in milliseconds. */
 export const REQUEST_TIMEOUT_MS = 8000;
@@ -93,7 +93,8 @@ function describe(body: unknown, fallback: string): { message: string; details: 
   return { message: fallback, details: [] };
 }
 
-async function toError(response: Response): Promise<Error> {
+/** Map a failed response to a typed error. A 401 also clears the token. */
+export async function toError(response: Response): Promise<Error> {
   const { message, details } = describe(await readJson(response), `Erro ${response.status}`);
   switch (response.status) {
     case 401:
