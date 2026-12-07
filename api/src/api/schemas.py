@@ -133,3 +133,21 @@ class ErrorOut(BaseModel):
     """Error body, used to document 5xx responses."""
 
     detail: str
+
+
+class SettingsOut(BaseModel):
+    """All sections of the simulation parameters and when they were last saved."""
+
+    parameters: dict[str, Any]
+    updated_at: datetime
+
+
+class SectionOut(BaseModel):
+    """One section of the simulation parameters and when the document was last saved."""
+
+    section: str
+    data: Any
+    updated_at: datetime
+
+
+SchemaOut = dict[str, dict[str, Any]]
