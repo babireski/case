@@ -3,7 +3,7 @@
 # Commands are hidden by default; add VERBOSE=1 to show them (e.g. `make test VERBOSE=1`).
 
 .DEFAULT_GOAL := help
-.PHONY: help up down restart logs status simulate test coverage clean reset \
+.PHONY: help up down restart logs status simulate test integration coverage clean reset \
 	test-python test-frontend coverage-python coverage-frontend
 
 # Hide the commands Make would echo, unless VERBOSE=1 is given.
@@ -96,6 +96,28 @@ endef
 prepare_node = docker run --rm -v $(NPM_CACHE_VOLUME):/npm-cache $(NODE_IMAGE) chmod 777 /npm-cache
 endif
 
+# Integration test: the whole stack runs in its own compose project (case-integration)
+# with its own volume and host ports 18000, 18080 and 27018, so a running dev stack is
+# not touched. Locally it runs in a container with the Docker socket and the host
+# network; the repository is mounted at the same path so bind mounts resolve for the daemon.
+INTEGRATION_IMAGE ?= docker:cli
+ifeq ($(CI),true)
+define run_integration
+INTEGRATION=1 python -m pytest -q -p no:cacheprovider tests/integration
+endef
+else
+define run_integration
+docker run --rm \
+	--network host \
+	-e INTEGRATION=1 \
+	-e PYTHONDONTWRITEBYTECODE=1 \
+	-v /var/run/docker.sock:/var/run/docker.sock \
+	-v "$(CURDIR):$(CURDIR)" \
+	-w "$(CURDIR)" \
+	$(INTEGRATION_IMAGE) \
+	sh -c 'apk add --no-cache -q python3 py3-pytest && python3 -m pytest -q -p no:cacheprovider tests/integration'
+endef
+endif
 help: ## Show this help
 	awk 'BEGIN {FS = ":.*## "} /^[a-z]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
@@ -126,6 +148,8 @@ test-python:
 	$(prepare_runner)
 	$(call run_pytest,-q -p no:cacheprovider $(TESTS))
 
+integration: ## Run the docker compose integration test (isolated stack, takes minutes)
+	$(call run_integration)
 coverage-python:
 	$(prepare_runner)
 	$(call run_pytest,-q -p no:cacheprovider --cov --cov-report=term-missing --cov-report=html $(TESTS))
